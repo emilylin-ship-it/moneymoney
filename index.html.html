@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>蜜莉 & 傑夫｜公費請款即時看板</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Noto Sans TC -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* 自訂捲軸 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .radio-pill input:checked + div {
+      border-color: #2563eb;
+      background-color: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(37, 99, 235, 0.1);
+    }
+    .radio-pill-amber input:checked + div {
+      border-color: #d97706;
+      background-color: #fffbeb;
+      color: #b45309;
+      font-weight: 600;
+    }
+    .radio-pill-pink input:checked + div {
+      border-color: #db2777;
+      background-color: #fdf2f8;
+      color: #be185d;
+      font-weight: 600;
+    }
+    .radio-pill-indigo input:checked + div {
+      border-color: #4f46e5;
+      background-color: #eef2ff;
+      color: #4338ca;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-28">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- 品牌與連線狀態 -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="receipt" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg text-slate-800 tracking-tight">公費請款看板</h1>
+            <span id="syncStatusBadge" class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+              連線中...
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
+            <span>帳本代碼：</span>
+            <button id="copyRoomBtn" title="點擊複製帳本代碼分享給另一半" class="font-mono font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 px-1.5 py-0.5 rounded flex items-center gap-1 transition">
+              <span id="currentRoomLabel">---</span>
+              <i data-lucide="copy" class="w-3 h-3 text-slate-500"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右側工具列：身分切換 + 統編設定 + 帳本切換 -->
+      <div class="flex items-center gap-2">
+        <!-- 目前操作身分切換 -->
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200" title="切換目前操作者（新增時自動預設代墊人）">
+          <button type="button" data-user="蜜莉" class="user-switch-btn px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1">
+            <span>👩🏻 蜜莉</span>
+          </button>
+          <button type="button" data-user="傑夫" class="user-switch-btn px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1">
+            <span>👨🏻 傑夫</span>
+          </button>
+        </div>
+
+        <!-- 統編設定按鈕 -->
+        <button id="openTaxModalBtn" type="button" class="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition flex items-center gap-1.5 text-xs sm:text-sm font-medium shadow-xs" title="管理統編選項">
+          <i data-lucide="settings" class="w-4 h-4 text-slate-500"></i>
+          <span class="hidden sm:inline">統編設定</span>
+        </button>
+
+        <!-- 帳本空間管理按鈕 -->
+        <button id="openRoomModalBtn" type="button" class="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition flex items-center gap-1.5 text-xs sm:text-sm font-medium shadow-xs" title="切換或建立共用帳本">
+          <i data-lucide="users" class="w-4 h-4 text-blue-600"></i>
+          <span class="hidden sm:inline">切換帳本</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-6">
+
+    <!-- 1. 頂部即時儀表板 (3 秒看懂現況) -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+      <!-- 待請款卡片 -->
+      <div id="cardPending" class="dashboard-card cursor-pointer bg-white rounded-2xl p-4 border-2 border-amber-200/80 hover:border-amber-400 shadow-xs transition relative overflow-hidden group">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+            🟡 待請款（單據未交）
+          </span>
+          <span id="countPending" class="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">0 筆</span>
+        </div>
+        <div class="mt-3 flex items-baseline justify-between">
+          <div class="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight" id="totalPending">$0</div>
+          <span class="text-xs text-amber-600 group-hover:translate-x-0.5 transition flex items-center">篩選檢視 <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+        </div>
+        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+          <span>👩🏻 蜜莉代墊：<strong id="pendingMilly" class="text-slate-800">$0</strong></span>
+          <span>👨🏻 傑夫代墊：<strong id="pendingJeff" class="text-slate-800">$0</strong></span>
+        </div>
+      </div>
+
+      <!-- 請款中卡片 -->
+      <div id="cardSubmitted" class="dashboard-card cursor-pointer bg-white rounded-2xl p-4 border-2 border-sky-200/80 hover:border-sky-400 shadow-xs transition relative overflow-hidden group">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-800">
+            🔵 請款中（等公司匯款）
+          </span>
+          <span id="countSubmitted" class="text-xs font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md">0 筆</span>
+        </div>
+        <div class="mt-3 flex items-baseline justify-between">
+          <div class="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight" id="totalSubmitted">$0</div>
+          <span class="text-xs text-sky-600 group-hover:translate-x-0.5 transition flex items-center">篩選檢視 <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+        </div>
+        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+          <span>應匯給蜜莉：<strong id="submittedMilly" class="text-sky-700">$0</strong></span>
+          <span>應匯給傑夫：<strong id="submittedJeff" class="text-sky-700">$0</strong></span>
+        </div>
+      </div>
+
+      <!-- 已結案卡片 -->
+      <div id="cardPaid" class="dashboard-card cursor-pointer bg-white rounded-2xl p-4 border-2 border-emerald-200/80 hover:border-emerald-400 shadow-xs transition relative overflow-hidden group">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+            🟢 已結案（公司已入帳）
+          </span>
+          <span id="countPaid" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">0 筆</span>
+        </div>
+        <div class="mt-3 flex items-baseline justify-between">
+          <div class="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight" id="totalPaid">$0</div>
+          <span class="text-xs text-emerald-600 group-hover:translate-x-0.5 transition flex items-center">歷史紀錄 <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></span>
+        </div>
+        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+          <span>蜜莉累計：<strong id="paidMilly" class="text-slate-700">$0</strong></span>
+          <span>傑夫累計：<strong id="paidJeff" class="text-slate-700">$0</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 極速記帳表單區塊 -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs font-bold">+</span>
+          <h2 class="font-bold text-slate-800 text-sm sm:text-base">新增公費支出</h2>
+        </div>
+        <button type="button" id="toggleOptionalBtn" class="text-xs font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-blue-50 transition">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+          <span id="toggleOptionalText">展開選填（類別 / 日期 / 備註）</span>
+        </button>
+      </div>
+
+      <form id="expenseForm" class="p-5 space-y-4">
+        <!-- 第一排：品項與金額 -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+          <div class="sm:col-span-8">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">購買品項 <span class="text-rose-500">*</span></label>
+            <input type="text" id="itemInput" required placeholder="例如：影印紙 5 箱、客戶咖啡、寄貨運費..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none text-sm transition" />
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">金額 (NT$) <span class="text-rose-500">*</span></label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">$</span>
+              <input type="number" id="amountInput" required min="1" step="1" inputmode="numeric" placeholder="0"
+                class="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none text-sm font-semibold transition" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 第二排：代墊人 & 付款方式 -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <!-- 代墊人 -->
+          <div class="md:col-span-4">
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">代墊人（公司要匯給誰）</label>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="radio-pill-pink cursor-pointer">
+                <input type="radio" name="payer" value="蜜莉" class="sr-only" checked />
+                <div class="py-2 px-3 rounded-xl border border-slate-200 text-center text-sm text-slate-600 hover:bg-slate-50 transition select-none">
+                  👩🏻 蜜莉
+                </div>
+              </label>
+              <label class="radio-pill-indigo cursor-pointer">
+                <input type="radio" name="payer" value="傑夫" class="sr-only" />
+                <div class="py-2 px-3 rounded-xl border border-slate-200 text-center text-sm text-slate-600 hover:bg-slate-50 transition select-none">
+                  👨🏻 傑夫
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- 付款方式 -->
+          <div class="md:col-span-8">
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">付款方式（對帳用）</label>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="radio-pill cursor-pointer">
+                <input type="radio" name="paymentMethod" value="現金" class="sr-only" checked />
+                <div class="py-2 px-2 rounded-xl border border-slate-200 text-center text-xs sm:text-sm text-slate-600 hover:bg-slate-50 transition select-none truncate">
+                  💵 現金
+                </div>
+              </label>
+              <label class="radio-pill-pink cursor-pointer">
+                <input type="radio" name="paymentMethod" value="蜜莉的卡" class="sr-only" />
+                <div class="py-2 px-2 rounded-xl border border-slate-200 text-center text-xs sm:text-sm text-slate-600 hover:bg-slate-50 transition select-none truncate">
+                  💳 蜜莉的卡
+                </div>
+              </label>
+              <label class="radio-pill-indigo cursor-pointer">
+                <input type="radio" name="paymentMethod" value="傑夫的卡" class="sr-only" />
+                <div class="py-2 px-2 rounded-xl border border-slate-200 text-center text-xs sm:text-sm text-slate-600 hover:bg-slate-50 transition select-none truncate">
+                  💳 傑夫的卡
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 第三排：統編狀態（動態渲染） -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold text-slate-600">統編 / 發票狀態 <span class="text-rose-500">*</span></label>
+            <button type="button" id="quickTaxSettingLink" class="text-[11px] text-slate-400 hover:text-blue-600 underline">修改統編選項</button>
+          </div>
+          <div id="taxOptionsContainer" class="flex flex-wrap gap-2">
+            <!-- 由 JS 動態生成統編按鈕 -->
+          </div>
+        </div>
+
+        <!-- 選填區塊（預設收合，可展開） -->
+        <div id="optionalFieldsContainer" class="hidden pt-3 border-t border-dashed border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">消費類別（選填）</label>
+            <select id="categoryInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:border-blue-500 outline-none">
+              <option value="">不指定類別</option>
+              <option value="辦公文具">📎 辦公文具</option>
+              <option value="包材物流">📦 包材物流</option>
+              <option value="3C設備">💻 3C設備 / 軟體</option>
+              <option value="餐飲交際">☕ 餐飲交際</option>
+              <option value="交通差旅">🚕 交通差旅</option>
+              <option value="雜項支出">🧾 雜項支出</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">購買日期</label>
+            <input type="date" id="dateInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">發票號碼 / 備註（選填）</label>
+            <input type="text" id="noteInput" placeholder="例如：AB-12345678 或補充說明"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none" />
+          </div>
+        </div>
+
+        <!-- 送出按鈕 -->
+        <div class="pt-1 flex justify-end">
+          <button type="submit" id="submitExpenseBtn" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>記一筆公費（即時同步）</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 3. 列表篩選與狀態看板 -->
+    <section class="space-y-3">
+      <!-- 狀態頁籤 Tabs -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 w-full sm:w-auto" id="statusTabs">
+          <button type="button" data-tab="unsettled" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-slate-800 text-white shadow-xs">
+            未結案 <span id="tabCountUnsettled" class="ml-1 px-1.5 py-0.2 rounded-full bg-white/20 text-xs">0</span>
+          </button>
+          <button type="button" data-tab="pending" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+            🟡 待請款 <span id="tabCountPending" class="ml-1 text-xs text-slate-400">0</span>
+          </button>
+          <button type="button" data-tab="submitted" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+            🔵 請款中 <span id="tabCountSubmitted" class="ml-1 text-xs text-slate-400">0</span>
+          </button>
+          <button type="button" data-tab="paid" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+            🟢 已結案 <span id="tabCountPaid" class="ml-1 text-xs text-slate-400">0</span>
+          </button>
+          <button type="button" data-tab="all" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+            全部紀錄
+          </button>
+        </div>
+
+        <!-- 全選勾選框 (當有可批次處理項目時顯示) -->
+        <div id="selectAllWrapper" class="hidden items-center gap-2 text-xs text-slate-600 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+          <input type="checkbox" id="selectAllCheckbox" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer" />
+          <label for="selectAllCheckbox" class="cursor-pointer font-medium select-none">全選目前列表</label>
+        </div>
+      </div>
+
+      <!-- 多維度次要篩選列 -->
+      <div class="bg-white p-3 rounded-2xl border border-slate-200 flex flex-wrap items-center gap-2.5">
+        <!-- 搜尋框 -->
+        <div class="relative flex-1 min-w-[180px]">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input type="text" id="searchInput" placeholder="搜尋品項、備註或金額..."
+            class="w-full pl-9 pr-3 py-1.5 rounded-lg border border-slate-200 text-xs sm:text-sm focus:border-blue-500 outline-none" />
+        </div>
+
+        <!-- 代墊人篩選 -->
+        <select id="filterPayer" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs sm:text-sm bg-slate-50 text-slate-700 outline-none">
+          <option value="all">👤 所有代墊人</option>
+          <option value="蜜莉">👩🏻 蜜莉代墊</option>
+          <option value="傑夫">👨🏻 傑夫代墊</option>
+        </select>
+
+        <!-- 付款方式篩選 -->
+        <select id="filterPayment" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs sm:text-sm bg-slate-50 text-slate-700 outline-none">
+          <option value="all">💳 所有付款別</option>
+          <option value="現金">💵 現金</option>
+          <option value="蜜莉的卡">💳 蜜莉的卡</option>
+          <option value="傑夫的卡">💳 傑夫的卡</option>
+        </select>
+
+        <!-- 統編篩選 -->
+        <select id="filterTax" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs sm:text-sm bg-slate-50 text-slate-700 outline-none max-w-[160px]">
+          <option value="all">🧾 所有統編狀態</option>
+        </select>
+
+        <!-- 清除篩選 -->
+        <button type="button" id="resetFiltersBtn" class="hidden text-xs text-rose-600 hover:underline px-1">清除篩選</button>
+      </div>
+
+      <!-- 消費明細列表容器 -->
+      <div id="expenseListContainer" class="space-y-2.5">
+        <!-- 載入中骨架屏 -->
+        <div class="bg-white rounded-2xl p-8 text-center border border-slate-200 text-slate-400 text-sm">
+          正在同步雲端帳本資料...
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 底部浮動批次操作列 (當有勾選項目時出現) -->
+  <div id="batchActionBar" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[94%] max-w-3xl bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 z-40 hidden transition-all">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-xs font-bold" id="batchSelectedCount">0</span>
+        <div class="text-xs sm:text-sm">
+          已選取項目合計：<strong class="text-amber-300 text-base sm:text-lg font-bold" id="batchSelectedTotal">$0</strong>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="batchClearBtn" class="px-3 py-1.5 rounded-xl text-xs text-slate-300 hover:bg-slate-800 transition">
+          取消選取
+        </button>
+        <button type="button" id="batchToSubmittedBtn" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-xs">
+          <span>🔵 批次送出請款</span>
+        </button>
+        <button type="button" id="batchToPaidBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-xs">
+          <span>🟢 批次確認已匯款</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗 1：統編管理設定 (應對兩個月後的統編調整) -->
+  <div id="taxModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="building-2" class="w-5 h-5 text-blue-600"></i>
+          統編選項管理
+        </h3>
+        <button type="button" class="close-modal-btn text-slate-400 hover:text-slate-600 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+        <p class="text-xs text-slate-500 leading-relaxed">
+          修改後的統編會即時同步給蜜莉與傑夫。未來統編合併時，可在此直接編輯名稱或停用舊統編。
+        </p>
+
+        <!-- 現有統編列表 -->
+        <div id="taxSettingsList" class="space-y-2"></div>
+
+        <!-- 新增統編表單 -->
+        <div class="pt-3 border-t border-slate-100">
+          <label class="block text-xs font-semibold text-slate-700 mb-2">新增一組統編選項</label>
+          <div class="flex gap-2">
+            <input type="text" id="newTaxLabelInput" placeholder="例如：麥姝總部 (12345678)"
+              class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-blue-500 outline-none" />
+            <button type="button" id="addTaxOptionBtn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shrink-0">
+              新增
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex justify-end">
+        <button type="button" class="close-modal-btn px-4 py-2 rounded-xl bg-slate-800 text-white text-xs sm:text-sm font-semibold">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗 2：共用帳本空間切換 -->
+  <div id="roomModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="users" class="w-5 h-5 text-blue-600"></i>
+          雙人共用帳本設定
+        </h3>
+        <button type="button" class="close-modal-btn text-slate-400 hover:text-slate-600 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5">
+          <div class="text-xs text-blue-700 font-medium mb-1">目前連線的共用帳本代碼：</div>
+          <div class="flex items-center justify-between gap-2">
+            <span id="modalRoomCodeDisplay" class="font-mono font-bold text-lg text-blue-950 tracking-wider">---</span>
+            <button type="button" id="modalCopyCodeBtn" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition">
+              複製代碼給另一半
+            </button>
+          </div>
+          <p class="text-[11px] text-blue-600 mt-2">
+            只要蜜莉與傑夫在各自的手機/電腦輸入相同的「帳本代碼」，所有紀錄就會 1 秒即時同步！
+          </p>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-slate-700">加入其他帳本代碼（與另一半同步）</label>
+          <div class="flex gap-2">
+            <input type="text" id="joinRoomInput" placeholder="輸入對方給你的帳本代碼..."
+              class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono uppercase focus:border-blue-500 outline-none" />
+            <button type="button" id="joinRoomBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold shrink-0">
+              切換進入
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+          <span class="text-xs text-slate-500">想開一個全新的空白帳本？</span>
+          <button type="button" id="createNewRoomBtn" class="text-xs font-semibold text-blue-600 hover:underline">
+            + 建立新帳本空間
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗 3：編輯單筆消費紀錄 -->
+  <div id="editModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-slate-800">編輯公費紀錄</h3>
+        <button type="button" class="close-modal-btn text-slate-400 hover:text-slate-600 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="editExpenseForm" class="p-5 space-y-3.5 max-h-[80vh] overflow-y-auto">
+        <input type="hidden" id="editId" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">購買品項</label>
+            <input type="text" id="editItem" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">金額 (NT$)</label>
+            <input type="number" id="editAmount" required min="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold outline-none focus:border-blue-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">代墊人</label>
+            <select id="editPayer" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+              <option value="蜜莉">👩🏻 蜜莉</option>
+              <option value="傑夫">👨🏻 傑夫</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">付款方式</label>
+            <select id="editPaymentMethod" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+              <option value="現金">💵 現金</option>
+              <option value="蜜莉的卡">💳 蜜莉的卡</option>
+              <option value="傑夫的卡">💳 傑夫的卡</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">統編狀態</label>
+            <select id="editTaxStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">請款狀態</label>
+            <select id="editStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+              <option value="pending">🟡 待請款</option>
+              <option value="submitted">🔵 請款中</option>
+              <option value="paid">🟢 已結案</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">消費類別</label>
+            <select id="editCategory" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+              <option value="">不指定類別</option>
+              <option value="辦公文具">📎 辦公文具</option>
+              <option value="包材物流">📦 包材物流</option>
+              <option value="3C設備">💻 3C設備 / 軟體</option>
+              <option value="餐飲交際">☕ 餐飲交際</option>
+              <option value="交通差旅">🚕 交通差旅</option>
+              <option value="雜項支出">🧾 雜項支出</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">購買日期</label>
+            <input type="date" id="editDate" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">發票號碼 / 備註</label>
+          <input type="text" id="editNote" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none" />
+        </div>
+
+        <div class="pt-3 flex items-center justify-between border-t border-slate-100">
+          <button type="button" id="deleteExpenseBtn" class="px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-semibold flex items-center gap-1">
+            <i data-lucide="trash-2" class="w-4 h-4"></i> 刪除這筆紀錄
+          </button>
+          <div class="flex gap-2">
+            <button type="button" class="close-modal-btn px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs sm:text-sm font-medium">取消</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold">儲存變更</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 自訂確認對話框 (取代瀏覽器 confirm) -->
+  <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[60] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <h4 id="confirmTitle" class="font-bold text-slate-800 text-base">確認操作</h4>
+      <p id="confirmMessage" class="text-sm text-slate-600 leading-relaxed">確定要執行此操作嗎？</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" id="confirmCancelBtn" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs sm:text-sm font-medium hover:bg-slate-50">取消</button>
+        <button type="button" id="confirmOkBtn" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs sm:text-sm font-semibold hover:bg-rose-700">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 輕提示 -->
+  <div id="toastContainer" class="fixed top-16 right-4 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Firebase SDK & 應用程式邏輯 -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
+      onSnapshot, serverTimestamp, writeBatch
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==========================================
+    // 1. Firebase 初始化與全域狀態設定
+    // ==========================================
+    const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'milly-jeff-expense-app';
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // 預設統編選項（依使用者指定）
+    const DEFAULT_TAX_OPTIONS = [
+      { id: 'tax_maishu', label: '麥姝 (50771930)', active: true, isWarning: false },
+      { id: 'tax_maishu_life', label: '麥姝生活 (93485423)', active: true, isWarning: false },
+      { id: 'tax_new_unknown', label: 'NEW (統編未知)', active: true, isWarning: true },
+      { id: 'tax_none', label: '無統編 / 收據', active: true, isWarning: false },
+      { id: 'tax_forgot', label: '⚠️ 忘記打統編', active: true, isWarning: true }
+    ];
+
+    // 應用程式狀態
+    let currentUser = null;
+    let currentActor = localStorage.getItem('mj_actor') || '蜜莉'; // 預設操作者
+    // 預設共用帳本代碼：若網址有帶 ?room=XXX 則優先使用，否則讀取上次紀錄，或使用專屬預設代碼 MJ-2026
+    const urlParams = new URLSearchParams(window.location.search);
+    let roomCode = (urlParams.get('room') || localStorage.getItem('mj_room_code') || 'MJ-2026').toUpperCase().trim();
+    localStorage.setItem('mj_room_code', roomCode);
+
+    let taxOptions = [...DEFAULT_TAX_OPTIONS];
+    let expenses = [];
+    let activeTab = 'unsettled'; // 'unsettled' | 'pending' | 'submitted' | 'paid' | 'all'
+    let selectedIds = new Set();
+
+    let unsubscribeExpenses = null;
+    let unsubscribeSettings = null;
+
+    // ==========================================
+    // 2. 工具函式 (UI 提示、日期、格式化)
+    // ==========================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-800 text-white border-slate-700',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        error: 'bg-rose-600 text-white border-rose-500'
+      };
+      toast.className = `${colors[type] || colors.success} border px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 translate-y-0 opacity-100`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function customConfirm(title, message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirmModal');
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          document.getElementById('confirmOkBtn').onclick = null;
+          document.getElementById('confirmCancelBtn').onclick = null;
+          resolve(result);
+        };
+
+        document.getElementById('confirmOkBtn').onclick = () => cleanup(true);
+        document.getElementById('confirmCancelBtn').onclick = () => cleanup(false);
+      });
+    }
+
+    function formatCurrency(num) {
+      return '$' + Number(num || 0).toLocaleString('zh-TW');
+    }
+
+    function getTodayString() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-');
+      if (parts.length === 3) return `${parts[1]}/${parts[2]}`;
+      return dateStr;
+    }
+
+    function setSyncStatus(connected, text) {
+      const badge = document.getElementById('syncStatusBadge');
+      if (connected) {
+        badge.className = 'inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${text || '即時同步中'}`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium';
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>${text || '連線中...'}`;
+      }
+    }
+
+    // ==========================================
+    // 3. 身分切換與介面初始化
+    // ==========================================
+    function applyActorUI() {
+      document.querySelectorAll('.user-switch-btn').forEach(btn => {
+        const isSelected = btn.dataset.user === currentActor;
+        if (isSelected) {
+          btn.className = 'user-switch-btn px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-1 bg-white text-blue-700 shadow-xs';
+        } else {
+          btn.className = 'user-switch-btn px-2.5 py-1 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1 text-slate-500 hover:text-slate-800';
+        }
+      });
+
+      // 自動將表單的「代墊人」切換為目前操作身分
+      const payerRadio = document.querySelector(`input[name="payer"][value="${currentActor}"]`);
+      if (payerRadio) payerRadio.checked = true;
+    }
+
+    document.querySelectorAll('.user-switch-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentActor = btn.dataset.user;
+        localStorage.setItem('mj_actor', currentActor);
+        applyActorUI();
+        showToast(`已切換操作身分為：${currentActor}`);
+      });
+    });
+
+    // 初始化日期輸入框為今天
+    document.getElementById('dateInput').value = getTodayString();
+    applyActorUI();
+
+    // ==========================================
+    // 4. 統編選項渲染與同步管理
+    // ==========================================
+    function renderTaxUI() {
+      const container = document.getElementById('taxOptionsContainer');
+      const filterSelect = document.getElementById('filterTax');
+      const editSelect = document.getElementById('editTaxStatus');
+
+      const activeOptions = taxOptions.filter(opt => opt.active !== false);
+
+      // 1. 渲染新增表單的單選按鈕
+      container.innerHTML = '';
+      activeOptions.forEach((opt, idx) => {
+        const label = document.createElement('label');
+        label.className = `${opt.isWarning ? 'radio-pill-amber' : 'radio-pill'} cursor-pointer`;
+        label.innerHTML = `
+          <input type="radio" name="taxStatus" value="${opt.label}" class="sr-only" ${idx === 0 ? 'checked' : ''} />
+          <div class="py-1.5 px-3 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-600 hover:bg-slate-50 transition select-none flex items-center gap-1">
+            ${opt.label}
+          </div>
+        `;
+        container.appendChild(label);
+      });
+
+      // 2. 更新篩選下拉選單與編輯彈窗選單
+      const currentFilterVal = filterSelect.value;
+      filterSelect.innerHTML = '<option value="all">🧾 所有統編狀態</option>';
+      editSelect.innerHTML = '';
+
+      taxOptions.forEach(opt => {
+        const fOpt = document.createElement('option');
+        fOpt.value = opt.label;
+        fOpt.textContent = opt.label + (opt.active === false ? ' (已停用)' : '');
+        filterSelect.appendChild(fOpt);
+
+        const eOpt = document.createElement('option');
+        eOpt.value = opt.label;
+        eOpt.textContent = opt.label;
+        editSelect.appendChild(eOpt);
+      });
+      filterSelect.value = currentFilterVal;
+
+      // 3. 更新設定彈窗內的列表
+      renderTaxSettingsModalList();
+    }
+
+    function renderTaxSettingsModalList() {
+      const listEl = document.getElementById('taxSettingsList');
+      listEl.innerHTML = '';
+
+      taxOptions.forEach((opt, index) => {
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-2 p-2.5 rounded-xl border ${opt.active !== false ? 'bg-white border-slate-200' : 'bg-slate-50 border-slate-200 opacity-60'}`;
+        row.innerHTML = `
+          <div class="flex-1 min-w-0">
+            <input type="text" value="${opt.label}" data-index="${index}"
+              class="tax-edit-label w-full text-sm font-medium text-slate-800 bg-transparent border-b border-transparent focus:border-blue-500 outline-none px-1 py-0.5" />
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-index="${index}" class="tax-toggle-warn text-xs px-2 py-1 rounded-lg border ${opt.isWarning ? 'bg-amber-50 border-amber-300 text-amber-700' : 'border-slate-200 text-slate-400'}" title="標記為需提醒狀態">
+              ⚠️ 提醒
+            </button>
+            <button type="button" data-index="${index}" class="tax-toggle-active text-xs px-2.5 py-1 rounded-lg font-medium ${opt.active !== false ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+              ${opt.active !== false ? '啟用中' : '已停用'}
+            </button>
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+
+      // 綁定設定彈窗事件
+      listEl.querySelectorAll('.tax-edit-label').forEach(input => {
+        input.addEventListener('change', async (e) => {
+          const idx = Number(e.target.dataset.index);
+          const newVal = e.target.value.trim();
+          if (newVal) {
+            taxOptions[idx].label = newVal;
+            await saveTaxSettingsToFirestore();
+          }
+        });
+      });
+
+      listEl.querySelectorAll('.tax-toggle-warn').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          const idx = Number(e.currentTarget.dataset.index);
+          taxOptions[idx].isWarning = !taxOptions[idx].isWarning;
+          await saveTaxSettingsToFirestore();
+        });
+      });
+
+      listEl.querySelectorAll('.tax-toggle-active').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          const idx = Number(e.currentTarget.dataset.index);
+          const activeCount = taxOptions.filter(o => o.active !== false).length;
+          if (taxOptions[idx].active !== false && activeCount <= 1) {
+            showToast('至少需保留一組啟用中的統編選項', 'warning');
+            return;
+          }
+          taxOptions[idx].active = taxOptions[idx].active === false ? true : false;
+          await saveTaxSettingsToFirestore();
+        });
+      });
+    }
+
+    async function saveTaxSettingsToFirestore() {
+      if (!currentUser) return;
+      try {
+        const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_settings`, 'taxConfig');
+        await setDoc(settingsRef, {
+          options: taxOptions,
+          updatedAt: serverTimestamp(),
+          updatedBy: currentActor
+        });
+        showToast('統編設定已同步更新');
+      } catch (err) {
+        console.error('儲存統編設定失敗:', err);
+        showToast('儲存統編設定失敗，請檢查連線', 'error');
+      }
+    }
+
+    document.getElementById('addTaxOptionBtn').addEventListener('click', async () => {
+      const input = document.getElementById('newTaxLabelInput');
+      const val = input.value.trim();
+      if (!val) return;
+      taxOptions.push({
+        id: 'tax_' + Date.now(),
+        label: val,
+        active: true,
+        isWarning: val.includes('未知') || val.includes('忘記')
+      });
+      input.value = '';
+      await saveTaxSettingsToFirestore();
+    });
+
+    // ==========================================
+    // 5. Firebase 驗證與即時監聽 (Firestore)
+    // ==========================================
+    async function initFirebaseAuth() {
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (error) {
+        console.error("Auth error:", error);
+        setSyncStatus(false, '驗證失敗');
+      }
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (user) {
+        connectToRoom(roomCode);
+      }
+    });
+
+    function connectToRoom(code) {
+      if (!currentUser) return;
+
+      // 清理舊的監聽器
+      if (unsubscribeExpenses) unsubscribeExpenses();
+      if (unsubscribeSettings) unsubscribeSettings();
+
+      roomCode = code.toUpperCase().trim();
+      localStorage.setItem('mj_room_code', roomCode);
+      document.getElementById('currentRoomLabel').textContent = roomCode;
+      document.getElementById('modalRoomCodeDisplay').textContent = roomCode;
+      selectedIds.clear();
+      updateBatchBar();
+
+      setSyncStatus(false, '同步帳本中...');
+
+      // 1. 監聽統編設定 (符合 Rule 1 路徑規範)
+      const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_settings`, 'taxConfig');
+      unsubscribeSettings = onSnapshot(settingsDocRef, (docSnap) => {
+        if (docSnap.exists() && Array.isArray(docSnap.data().options)) {
+          taxOptions = docSnap.data().options;
+        } else {
+          taxOptions = [...DEFAULT_TAX_OPTIONS];
+        }
+        renderTaxUI();
+        renderExpenses();
+      }, (error) => {
+        console.error("Settings snapshot error:", error);
+      });
+
+      // 2. 監聽消費明細集合 (符合 Rule 1 & Rule 2，不使用複雜 orderBy/where)
+      const expensesColRef = collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_expenses`);
+      unsubscribeExpenses = onSnapshot(expensesColRef, (snapshot) => {
+        const list = [];
+        snapshot.forEach((docSnap) => {
+          list.push({ id: docSnap.id, ...docSnap.data() });
+        });
+
+        // 在記憶體中排序：購買日期新到舊，同日期則建立時間新到舊
+        list.sort((a, b) => {
+          const dateCompare = (b.purchaseDate || '').localeCompare(a.purchaseDate || '');
+          if (dateCompare !== 0) return dateCompare;
+          const timeA = a.createdAt?.seconds || 0;
+          const timeB = b.createdAt?.seconds || 0;
+          return timeB - timeA;
+        });
+
+        expenses = list;
+        setSyncStatus(true, '已即時同步');
+        updateDashboard();
+        renderExpenses();
+      }, (error) => {
+        console.error("Expenses snapshot error:", error);
+        setSyncStatus(false, '連線異常');
+        showToast('資料同步發生錯誤，請重新整理網頁', 'error');
+      });
+    }
+
+    // 啟動驗證
+    initFirebaseAuth();
+
+    // ==========================================
+    // 6. 儀表板計算與列表渲染
+    // ==========================================
+    function updateDashboard() {
+      let pendingTotal = 0, pendingMilly = 0, pendingJeff = 0, pendingCount = 0;
+      let submittedTotal = 0, submittedMilly = 0, submittedJeff = 0, submittedCount = 0;
+      let paidTotal = 0, paidMilly = 0, paidJeff = 0, paidCount = 0;
+
+      expenses.forEach(item => {
+        const amt = Number(item.amount) || 0;
+        const isMilly = item.payer === '蜜莉';
+
+        if (item.status === 'pending') {
+          pendingTotal += amt;
+          pendingCount++;
+          if (isMilly) pendingMilly += amt; else pendingJeff += amt;
+        } else if (item.status === 'submitted') {
+          submittedTotal += amt;
+          submittedCount++;
+          if (isMilly) submittedMilly += amt; else submittedJeff += amt;
+        } else if (item.status === 'paid') {
+          paidTotal += amt;
+          paidCount++;
+          if (isMilly) paidMilly += amt; else paidJeff += amt;
+        }
+      });
+
+      document.getElementById('totalPending').textContent = formatCurrency(pendingTotal);
+      document.getElementById('countPending').textContent = `${pendingCount} 筆`;
+      document.getElementById('pendingMilly').textContent = formatCurrency(pendingMilly);
+      document.getElementById('pendingJeff').textContent = formatCurrency(pendingJeff);
+
+      document.getElementById('totalSubmitted').textContent = formatCurrency(submittedTotal);
+      document.getElementById('countSubmitted').textContent = `${submittedCount} 筆`;
+      document.getElementById('submittedMilly').textContent = formatCurrency(submittedMilly);
+      document.getElementById('submittedJeff').textContent = formatCurrency(submittedJeff);
+
+      document.getElementById('totalPaid').textContent = formatCurrency(paidTotal);
+      document.getElementById('countPaid').textContent = `${paidCount} 筆`;
+      document.getElementById('paidMilly').textContent = formatCurrency(paidMilly);
+      document.getElementById('paidJeff').textContent = formatCurrency(paidJeff);
+
+      // 更新頁籤計數
+      document.getElementById('tabCountUnsettled').textContent = pendingCount + submittedCount;
+      document.getElementById('tabCountPending').textContent = pendingCount;
+      document.getElementById('tabCountSubmitted').textContent = submittedCount;
+      document.getElementById('tabCountPaid').textContent = paidCount;
+    }
+
+    function getFilteredExpenses() {
+      const search = document.getElementById('searchInput').value.trim().toLowerCase();
+      const payerFilter = document.getElementById('filterPayer').value;
+      const paymentFilter = document.getElementById('filterPayment').value;
+      const taxFilter = document.getElementById('filterTax').value;
+
+      // 顯示/隱藏清除篩選按鈕
+      const hasActiveFilter = search || payerFilter !== 'all' || paymentFilter !== 'all' || taxFilter !== 'all';
+      document.getElementById('resetFiltersBtn').classList.toggle('hidden', !hasActiveFilter);
+
+      return expenses.filter(item => {
+        // 狀態頁籤過濾
+        if (activeTab === 'unsettled' && item.status === 'paid') return false;
+        if (activeTab === 'pending' && item.status !== 'pending') return false;
+        if (activeTab === 'submitted' && item.status !== 'submitted') return false;
+        if (activeTab === 'paid' && item.status !== 'paid') return false;
+
+        // 次要篩選器
+        if (payerFilter !== 'all' && item.payer !== payerFilter) return false;
+        if (paymentFilter !== 'all' && item.paymentMethod !== paymentFilter) return false;
+        if (taxFilter !== 'all' && item.taxStatus !== taxFilter) return false;
+
+        // 關鍵字搜尋
+        if (search) {
+          const haystack = `${item.item || ''} ${item.note || ''} ${item.category || ''} ${item.amount || ''} ${item.taxStatus || ''}`.toLowerCase();
+          if (!haystack.includes(search)) return false;
+        }
+
+        return true;
+      });
+    }
+
+    function isTaxWarning(taxLabel) {
+      if (!taxLabel) return false;
+      const matched = taxOptions.find(o => o.label === taxLabel);
+      if (matched) return matched.isWarning;
+      return taxLabel.includes('未知') || taxLabel.includes('忘記') || taxLabel.includes('⚠️');
+    }
+
+    function renderExpenses() {
+      const container = document.getElementById('expenseListContainer');
+      const filtered = getFilteredExpenses();
+
+      // 控制全選框顯示 (只要列表中有待請款或請款中項目就顯示)
+      const batchableItems = filtered.filter(i => i.status === 'pending' || i.status === 'submitted');
+      const selectAllWrapper = document.getElementById('selectAllWrapper');
+      if (batchableItems.length > 0) {
+        selectAllWrapper.classList.remove('hidden');
+        selectAllWrapper.classList.add('flex');
+      } else {
+        selectAllWrapper.classList.add('hidden');
+        selectAllWrapper.classList.remove('flex');
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-10 text-center border border-slate-200 space-y-2">
+            <div class="text-3xl">📭</div>
+            <div class="font-semibold text-slate-700 text-sm">目前這個分類沒有公費紀錄</div>
+            <div class="text-xs text-slate-400">上方表單新增後，蜜莉與傑夫的畫面都會立刻同步顯示</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = '';
+      filtered.forEach(item => {
+        const isSelected = selectedIds.has(item.id);
+        const warnTax = isTaxWarning(item.taxStatus);
+        const canCheck = item.status === 'pending' || item.status === 'submitted';
+
+        // 狀態樣式設定
+        let statusBadge = '';
+        let actionButton = '';
+        let cardBorder = 'border-slate-200';
+
+        if (item.status === 'pending') {
+          cardBorder = warnTax ? 'border-amber-300 bg-amber-50/20' : 'border-slate-200';
+          statusBadge = `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">🟡 待請款</span>`;
+          actionButton = `
+            <button type="button" data-action="to-submitted" data-id="${item.id}"
+              class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-xs transition whitespace-nowrap flex items-center gap-1">
+              <span>送出請款</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          `;
+        } else if (item.status === 'submitted') {
+          cardBorder = 'border-sky-200 bg-sky-50/15';
+          statusBadge = `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-sky-100 text-sky-800">🔵 請款中 ${item.submittedDate ? `(${formatShortDate(item.submittedDate)}送件)` : ''}</span>`;
+          actionButton = `
+            <button type="button" data-action="to-paid" data-id="${item.id}"
+              class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition whitespace-nowrap flex items-center gap-1">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              <span>確認已入帳</span>
+            </button>
+          `;
+        } else {
+          statusBadge = `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">🟢 已結案 ${item.paidDate ? `(${formatShortDate(item.paidDate)}入帳)` : ''}</span>`;
+          actionButton = `
+            <span class="text-xs text-emerald-600 font-medium px-2 py-1">已核銷完成</span>
+          `;
+        }
+
+        // 代墊人徽章
+        const payerBadge = item.payer === '蜜莉'
+          ? `<span class="inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-md bg-pink-50 text-pink-700 border border-pink-200">👩🏻 蜜莉代墊</span>`
+          : `<span class="inline-flex items-center text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">👨🏻 傑夫代墊</span>`;
+
+        // 付款方式徽章
+        let paymentIcon = '💵';
+        if (item.paymentMethod === '蜜莉的卡') paymentIcon = '💳';
+        if (item.paymentMethod === '傑夫的卡') paymentIcon = '💳';
+        const paymentBadge = `<span class="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">${paymentIcon} ${item.paymentMethod || '現金'}</span>`;
+
+        // 統編徽章 (防呆高對比提醒)
+        const taxBadge = warnTax
+          ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 border border-rose-200">⚠️ ${item.taxStatus}</span>`
+          : `<span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">🧾 ${item.taxStatus}</span>`;
+
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-2xl p-3.5 sm:p-4 border ${isSelected ? 'border-blue-500 ring-2 ring-blue-100' : cardBorder} shadow-2xs hover:shadow-xs transition flex items-start sm:items-center justify-between gap-3`;
+
+        card.innerHTML = `
+          <div class="flex items-start gap-3 flex-1 min-w-0">
+            <!-- 多選勾選框 -->
+            ${canCheck ? `
+              <div class="pt-1 sm:pt-0">
+                <input type="checkbox" data-id="${item.id}" ${isSelected ? 'checked' : ''}
+                  class="item-checkbox w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer" />
+              </div>
+            ` : ''}
+
+            <!-- 主要資訊區 -->
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                ${statusBadge}
+                <span class="text-xs text-slate-400 font-mono">${item.purchaseDate || ''}</span>
+                ${item.category ? `<span class="text-[11px] text-slate-500 bg-slate-50 px-1.5 py-0.5 rounded border border-slate-200/70">${item.category}</span>` : ''}
+              </div>
+
+              <div class="flex items-baseline gap-2 flex-wrap">
+                <h3 class="font-bold text-slate-800 text-sm sm:text-base truncate">${escapeHtml(item.item)}</h3>
+                ${item.note ? `<span class="text-xs text-slate-500 truncate">(${escapeHtml(item.note)})</span>` : ''}
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                ${payerBadge}
+                ${paymentBadge}
+                ${taxBadge}
+              </div>
+            </div>
+          </div>
+
+          <!-- 右側金額與操作按鈕 -->
+          <div class="flex flex-col sm:flex-row items-end sm:items-center gap-2 sm:gap-3 shrink-0">
+            <div class="text-right">
+              <div class="text-base sm:text-lg font-bold text-slate-900 font-mono">${formatCurrency(item.amount)}</div>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              ${actionButton}
+              <button type="button" data-action="edit" data-id="${item.id}" title="編輯或刪除"
+                class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      // 重新渲染 Lucide 圖示
+      lucide.createIcons();
+      syncSelectAllCheckboxState();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // ==========================================
+    // 7. 新增、狀態流轉與批次核銷操作
+    // ==========================================
+    document.getElementById('expenseForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser) {
+        showToast('尚未完成雲端連線，請稍候再試', 'warning');
+        return;
+      }
+
+      const itemInput = document.getElementById('itemInput');
+      const amountInput = document.getElementById('amountInput');
+      const item = itemInput.value.trim();
+      const amount = Number(amountInput.value);
+
+      if (!item || amount <= 0) {
+        showToast('請輸入品項名稱與正確金額', 'warning');
+        return;
+      }
+
+      const payer = document.querySelector('input[name="payer"]:checked')?.value || currentActor;
+      const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked')?.value || '現金';
+      const taxStatus = document.querySelector('input[name="taxStatus"]:checked')?.value || taxOptions[0]?.label || '麥姝 (50771930)';
+      const category = document.getElementById('categoryInput').value;
+      const purchaseDate = document.getElementById('dateInput').value || getTodayString();
+      const note = document.getElementById('noteInput').value.trim();
+
+      const submitBtn = document.getElementById('submitExpenseBtn');
+      submitBtn.disabled = true;
+
+      try {
+        const expensesColRef = collection(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_expenses`);
+        await addDoc(expensesColRef, {
+          item,
+          amount,
+          payer,
+          paymentMethod,
+          taxStatus,
+          category,
+          purchaseDate,
+          note,
+          status: 'pending', // 預設進入「🟡 待請款」
+          createdBy: currentActor,
+          createdAt: serverTimestamp()
+        });
+
+        // 重置表單文字欄位，保留常用的代墊人與付款方式習慣
+        itemInput.value = '';
+        amountInput.value = '';
+        document.getElementById('noteInput').value = '';
+        showToast(`已新增「${item}」(${formatCurrency(amount)})`);
+      } catch (err) {
+        console.error('新增失敗:', err);
+        showToast('新增失敗，請檢查網路連線', 'error');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    // 列表按鈕點擊代理 (推進狀態、編輯、勾選)
+    document.getElementById('expenseListContainer').addEventListener('click', async (e) => {
+      // 1. 處理勾選框
+      if (e.target.classList.contains('item-checkbox')) {
+        const id = e.target.dataset.id;
+        if (e.target.checked) {
+          selectedIds.add(id);
+        } else {
+          selectedIds.delete(id);
+        }
+        updateBatchBar();
+        renderExpenses();
+        return;
+      }
+
+      // 2. 處理按鈕點擊
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      const targetItem = expenses.find(x => x.id === id);
+      if (!targetItem) return;
+
+      const docRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_expenses`, id);
+
+      if (action === 'to-submitted') {
+        try {
+          await updateDoc(docRef, {
+            status: 'submitted',
+            submittedDate: getTodayString(),
+            updatedAt: serverTimestamp()
+          });
+          selectedIds.delete(id);
+          updateBatchBar();
+          showToast(`已標記「${targetItem.item}」為請款中 🔵`);
+        } catch (err) {
+          showToast('更新狀態失敗', 'error');
+        }
+      } else if (action === 'to-paid') {
+        try {
+          await updateDoc(docRef, {
+            status: 'paid',
+            paidDate: getTodayString(),
+            updatedAt: serverTimestamp()
+          });
+          selectedIds.delete(id);
+          updateBatchBar();
+          showToast(`已結案！「${targetItem.item}」確認入帳 🟢`);
+        } catch (err) {
+          showToast('更新狀態失敗', 'error');
+        }
+      } else if (action === 'edit') {
+        openEditModal(targetItem);
+      }
+    });
+
+    // ==========================================
+    // 8. 批次多選與核銷邏輯
+    // ==========================================
+    function updateBatchBar() {
+      const bar = document.getElementById('batchActionBar');
+      if (selectedIds.size === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      let total = 0;
+      let hasPending = false;
+      let hasSubmitted = false;
+
+      selectedIds.forEach(id => {
+        const found = expenses.find(x => x.id === id);
+        if (found) {
+          total += Number(found.amount) || 0;
+          if (found.status === 'pending') hasPending = true;
+          if (found.status === 'submitted') hasSubmitted = true;
+        }
+      });
+
+      document.getElementById('batchSelectedCount').textContent = selectedIds.size;
+      document.getElementById('batchSelectedTotal').textContent = formatCurrency(total);
+
+      // 依勾選內容顯示對應批次按鈕
+      document.getElementById('batchToSubmittedBtn').classList.toggle('hidden', !hasPending);
+      document.getElementById('batchToPaidBtn').classList.toggle('hidden', !(hasSubmitted || hasPending));
+
+      bar.classList.remove('hidden');
+    }
+
+    function syncSelectAllCheckboxState() {
+      const filtered = getFilteredExpenses().filter(i => i.status === 'pending' || i.status === 'submitted');
+      const selectAllCb = document.getElementById('selectAllCheckbox');
+      if (filtered.length === 0) {
+        selectAllCb.checked = false;
+        return;
+      }
+      selectAllCb.checked = filtered.every(i => selectedIds.has(i.id));
+    }
+
+    document.getElementById('selectAllCheckbox').addEventListener('change', (e) => {
+      const filtered = getFilteredExpenses().filter(i => i.status === 'pending' || i.status === 'submitted');
+      if (e.target.checked) {
+        filtered.forEach(i => selectedIds.add(i.id));
+      } else {
+        filtered.forEach(i => selectedIds.delete(i.id));
+      }
+      updateBatchBar();
+      renderExpenses();
+    });
+
+    document.getElementById('batchClearBtn').addEventListener('click', () => {
+      selectedIds.clear();
+      updateBatchBar();
+      renderExpenses();
+    });
+
+    document.getElementById('batchToSubmittedBtn').addEventListener('click', async () => {
+      if (selectedIds.size === 0) return;
+      try {
+        const batch = writeBatch(db);
+        const today = getTodayString();
+        selectedIds.forEach(id => {
+          const item = expenses.find(x => x.id === id);
+          if (item && item.status === 'pending') {
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_expenses`, id);
+            batch.update(ref, { status: 'submitted', submittedDate: today, updatedAt: serverTimestamp() });
+          }
+        });
+        await batch.commit();
+        showToast(`已批次送出 ${selectedIds.size} 筆請款！`);
+        selectedIds.clear();
+        updateBatchBar();
+      } catch (err) {
+        showToast('批次更新失敗', 'error');
+      }
+    });
+
+    document.getElementById('batchToPaidBtn').addEventListener('click', async () => {
+      if (selectedIds.size === 0) return;
+      try {
+        const batch = writeBatch(db);
+        const today = getTodayString();
+        selectedIds.forEach(id => {
+          const item = expenses.find(x => x.id === id);
+          if (item && item.status !== 'paid') {
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_expenses`, id);
+            batch.update(ref, { status: 'paid', paidDate: today, updatedAt: serverTimestamp() });
+          }
+        });
+        await batch.commit();
+        showToast(`太棒了！已批次確認 ${selectedIds.size} 筆匯款入帳 🟢`);
+        selectedIds.clear();
+        updateBatchBar();
+      } catch (err) {
+        showToast('批次結案失敗', 'error');
+      }
+    });
+
+    // ==========================================
+    // 9. 編輯彈窗、篩選切換與其他互動事件
+    // ==========================================
+    function openEditModal(item) {
+      document.getElementById('editId').value = item.id;
+      document.getElementById('editItem').value = item.item || '';
+      document.getElementById('editAmount').value = item.amount || 0;
+      document.getElementById('editPayer').value = item.payer || '蜜莉';
+      document.getElementById('editPaymentMethod').value = item.paymentMethod || '現金';
+
+      // 若該筆舊資料的統編不在目前清單中，動態補進選單以免遺失
+      const editTaxSelect = document.getElementById('editTaxStatus');
+      if (item.taxStatus && !Array.from(editTaxSelect.options).some(o => o.value === item.taxStatus)) {
+        const opt = document.createElement('option');
+        opt.value = item.taxStatus;
+        opt.textContent = item.taxStatus;
+        editTaxSelect.appendChild(opt);
+      }
+      editTaxSelect.value = item.taxStatus || '';
+
+      document.getElementById('editStatus').value = item.status || 'pending';
+      document.getElementById('editCategory').value = item.category || '';
+      document.getElementById('editDate').value = item.purchaseDate || '';
+      document.getElementById('editNote').value = item.note || '';
+
+      const modal = document.getElementById('editModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    document.getElementById('editExpenseForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      if (!id) return;
+
+      const newStatus = document.getElementById('editStatus').value;
+      const oldItem = expenses.find(x => x.id === id);
+
+      const updateData = {
+        item: document.getElementById('editItem').value.trim(),
+        amount: Number(document.getElementById('editAmount').value),
+        payer: document.getElementById('editPayer').value,
+        paymentMethod: document.getElementById('editPaymentMethod').value,
+        taxStatus: document.getElementById('editTaxStatus').value,
+        status: newStatus,
+        category: document.getElementById('editCategory').value,
+        purchaseDate: document.getElementById('editDate').value,
+        note: document.getElementById('editNote').value.trim(),
+        updatedAt: serverTimestamp()
+      };
+
+      if (newStatus === 'submitted' && oldItem?.status !== 'submitted') {
+        updateData.submittedDate = getTodayString();
+      }
+      if (newStatus === 'paid' && oldItem?.status !== 'paid') {
+        updateData.paidDate = getTodayString();
+      }
+
+      try {
+        const docRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_expenses`, id);
+        await updateDoc(docRef, updateData);
+        closeAllModals();
+        showToast('紀錄已更新並同步');
+      } catch (err) {
+        showToast('儲存失敗，請重試', 'error');
+      }
+    });
+
+    document.getElementById('deleteExpenseBtn').addEventListener('click', async () => {
+      const id = document.getElementById('editId').value;
+      if (!id) return;
+      const confirmed = await customConfirm('刪除公費紀錄', '確定要永久刪除這筆紀錄嗎？刪除後雙方畫面都會同步移除。');
+      if (!confirmed) return;
+
+      try {
+        const docRef = doc(db, 'artifacts', appId, 'public', 'data', `room_${roomCode}_expenses`, id);
+        await deleteDoc(docRef);
+        selectedIds.delete(id);
+        updateBatchBar();
+        closeAllModals();
+        showToast('已刪除該筆紀錄');
+      } catch (err) {
+        showToast('刪除失敗', 'error');
+      }
+    });
+
+    // 展開/收合選填欄位
+    document.getElementById('toggleOptionalBtn').addEventListener('click', () => {
+      const box = document.getElementById('optionalFieldsContainer');
+      const text = document.getElementById('toggleOptionalText');
+      const isHidden = box.classList.toggle('hidden');
+      text.textContent = isHidden ? '展開選填（類別 / 日期 / 備註）' : '收合選填欄位';
+    });
+
+    // 狀態頁籤切換
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isCurrent = btn.dataset.tab === tabName;
+        if (isCurrent) {
+          btn.className = 'tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-slate-800 text-white shadow-xs';
+        } else {
+          btn.className = 'tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
+        }
+      });
+      renderExpenses();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // 頂部儀表板卡片點擊快速篩選
+    document.getElementById('cardPending').addEventListener('click', () => switchTab('pending'));
+    document.getElementById('cardSubmitted').addEventListener('click', () => switchTab('submitted'));
+    document.getElementById('cardPaid').addEventListener('click', () => switchTab('paid'));
+
+    // 次要篩選器監聽
+    ['searchInput', 'filterPayer', 'filterPayment', 'filterTax'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderExpenses);
+      document.getElementById(id).addEventListener('change', renderExpenses);
+    });
+
+    document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('filterPayer').value = 'all';
+      document.getElementById('filterPayment').value = 'all';
+      document.getElementById('filterTax').value = 'all';
+      renderExpenses();
+    });
+
+    // 彈窗開啟與關閉控制
+    function closeAllModals() {
+      ['taxModal', 'roomModal', 'editModal'].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      });
+    }
+
+    document.querySelectorAll('.close-modal-btn').forEach(btn => {
+      btn.addEventListener('click', closeAllModals);
+    });
+
+    document.getElementById('openTaxModalBtn').addEventListener('click', () => {
+      renderTaxSettingsModalList();
+      const modal = document.getElementById('taxModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    });
+
+    document.getElementById('quickTaxSettingLink').addEventListener('click', () => {
+      renderTaxSettingsModalList();
+      const modal = document.getElementById('taxModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    });
+
+    document.getElementById('openRoomModalBtn').addEventListener('click', () => {
+      const modal = document.getElementById('roomModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    });
+
+    // 複製帳本代碼
+    function copyRoomCode() {
+      navigator.clipboard?.writeText(roomCode).then(() => {
+        showToast(`已複製帳本代碼「${roomCode}」，傳給另一半即可同步！`);
+      }).catch(() => {
+        showToast(`帳本代碼為：${roomCode}`);
+      });
+    }
+
+    document.getElementById('copyRoomBtn').addEventListener('click', copyRoomCode);
+    document.getElementById('modalCopyCodeBtn').addEventListener('click', copyRoomCode);
+
+    // 切換 / 建立帳本
+    document.getElementById('joinRoomBtn').addEventListener('click', () => {
+      const input = document.getElementById('joinRoomInput');
+      const code = input.value.trim().toUpperCase();
+      if (!code) {
+        showToast('請輸入帳本代碼', 'warning');
+        return;
+      }
+      input.value = '';
+      closeAllModals();
+      connectToRoom(code);
+      showToast(`已切換至共用帳本：${code}`);
+    });
+
+    document.getElementById('createNewRoomBtn').addEventListener('click', () => {
+      const randomCode = 'MJ-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+      closeAllModals();
+      connectToRoom(randomCode);
+      showToast(`已建立全新帳本代碼：${randomCode}`);
+    });
+
+    // 初始渲染 Lucide 圖示與預設統編按鈕
+    renderTaxUI();
+    lucide.createIcons();
+  </script>
+</body>
+</html>

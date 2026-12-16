@@ -40,4 +40,66 @@
           <span class="text-slate-300">|</span>
           <span>👨🏻 傑夫</span>
         </div>
-        <button onclick="
+        <button onclick="openTaxModal()" class="px-3 py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
+          ⚙️ 統編設定
+        </button>
+        <button onclick="switchLedger()" class="px-3 py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
+          🔄 切換帳本
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pt-6 space-y-6">
+
+    <!-- 3 大狀態金額儀表板 -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- 待請款 -->
+      <div onclick="setFilterStatus('pending')" class="cursor-pointer bg-white rounded-2xl p-5 border-2 border-amber-200 hover:border-amber-400 transition shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+            🟡 待請款（單據未交）
+          </span>
+          <span id="countPending" class="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">0 筆</span>
+        </div>
+        <div class="mt-3 flex items-baseline justify-between">
+          <div id="sumPending" class="text-3xl font-bold text-slate-900">$0</div>
+          <span class="text-xs font-medium text-amber-700">篩選檢視 →</span>
+        </div>
+        <div class="mt-3 pt-3 border-t border-slate-100 flex justify-between text-xs text-slate-600">
+          <span>👩🏻 蜜莉代墊：<strong id="pendingMilly">$0</strong></span>
+          <span>👨🏻 傑夫代墊：<strong id="pendingJeff">$0</strong></span>
+        </div>
+      </div>
+
+      <!-- 請款中 -->
+      <div onclick="setFilterStatus('submitted')" class="cursor-pointer bg-white rounded-2xl p-5 border-2 border-sky-200 hover:border-sky-400 transition shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-800">
+            🔵 請款中（等公司匯款）
+          </span>
+          <span id="countSubmitted" class="text-xs font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded">0 筆</span>
+        </div>
+        <div class="mt-3 flex items-baseline justify-between">
+          <div id="sumSubmitted" class="text-3xl font-bold text-slate-900">$0</div>
+          <span class="text-xs font-medium text-sky-700">篩選檢視 →</span>
+        </div>
+        <div class="mt-3 pt-3 border-t border-slate-100 flex justify-between text-xs text-slate-600">
+          <span>應匯給蜜莉：<strong id="submittedMilly" class="text-sky-700">$0</strong></span>
+          <span>應匯給傑夫：<strong id="submittedJeff" class="text-sky-700">$0</strong></span>
+        </div>
+      </div>
+
+      <!-- 已結案 -->
+      <div onclick="setFilterStatus('paid')" class="cursor-pointer bg-white rounded-2xl p-5 border-2 border-emerald-200 hover:border-emerald-400 transition shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+            🟢 已結案（公司已入帳）
+          </span>
+          <span id="countPaid" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">0 筆</span>
+        </div>
+        <div class="mt-3 flex items-baseline justify-between">
+          <div id="sumPaid" class="text-3xl font-bold text-slate-900">$0</div>
+          <span class="text-xs font-medium text-emerald-700">歷史紀錄 →</span>
+        </div>
+        <div class="mt-3 pt

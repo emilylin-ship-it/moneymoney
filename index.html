@@ -102,4 +102,631 @@
           <div id="sumPaid" class="text-3xl font-bold text-slate-900">$0</div>
           <span class="text-xs font-medium text-emerald-700">歷史紀錄 →</span>
         </div>
-        <div class="mt-3 pt
+        <div class="mt-3 pt-3 border-t border-slate-100 flex justify-between text-xs text-slate-600">
+          <span>蜜莉累計：<strong id="paidMilly">$0</strong></span>
+          <span>傑夫累計：<strong id="paidJeff">$0</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 快速新增公費支出 -->
+    <section class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center text-sm font-bold">+</span>
+          <h2 class="font-bold text-base text-slate-900">新增公費支出</h2>
+        </div>
+      </div>
+
+      <form id="expenseForm" onsubmit="addExpense(event)" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">購買品項 <span class="text-rose-500">*</span></label>
+            <input type="text" id="itemName" required placeholder="例如：影印紙 5 箱、客戶咖啡、寄貨運費..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">金額 (NT$) <span class="text-rose-500">*</span></label>
+            <input type="number" id="itemAmount" required min="1" placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-semibold" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- 代墊人 -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">代墊人（公司要匯給誰）</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="selectPayer('蜜莉')" id="payerBtn-蜜莉" class="payer-btn py-2 px-3 rounded-xl border-2 border-pink-400 bg-pink-50 text-pink-900 font-semibold text-sm transition">
+                👩🏻 蜜莉
+              </button>
+              <button type="button" onclick="selectPayer('傑夫')" id="payerBtn-傑夫" class="payer-btn py-2 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 font-medium text-sm hover:bg-slate-50 transition">
+                👨🏻 傑夫
+              </button>
+            </div>
+          </div>
+
+          <!-- 付款方式 -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">付款方式（對帳用）</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="selectPayMethod('現金')" id="methodBtn-現金" class="method-btn py-2 px-2 rounded-xl border-2 border-blue-500 bg-blue-50 text-blue-900 font-semibold text-xs sm:text-sm transition">
+                💵 現金
+              </button>
+              <button type="button" onclick="selectPayMethod('蜜莉的卡')" id="methodBtn-蜜莉的卡" class="method-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-medium text-xs sm:text-sm hover:bg-slate-50 transition">
+                💳 蜜莉的卡
+              </button>
+              <button type="button" onclick="selectPayMethod('傑夫的卡')" id="methodBtn-傑夫的卡" class="method-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-medium text-xs sm:text-sm hover:bg-slate-50 transition">
+                💳 傑夫的卡
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 統編 / 發票狀態 -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold text-slate-700">統編 / 發票狀態 <span class="text-rose-500">*</span></label>
+            <button type="button" onclick="openTaxModal()" class="text-xs text-slate-500 underline hover:text-slate-700">修改統編選項</button>
+          </div>
+          <div id="taxButtonsContainer" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- 類別 / 日期 / 備註（常駐展開） -->
+        <div id="optionalFields" class="pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">消費類別（選填）</label>
+            <select id="itemCategory" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="">不分類</option>
+              <option value="辦公文具">辦公文具</option>
+              <option value="3C設備">3C設備</option>
+              <option value="餐飲交際">餐飲交際</option>
+              <option value="交通物流">交通物流</option>
+              <option value="包材耗材">包材耗材</option>
+              <option value="其他雜支">其他雜支</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">購買日期</label>
+            <input type="date" id="itemDate" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">發票號碼 / 備註</label>
+            <input type="text" id="itemNote" placeholder="例：AB-12345678" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+
+        <div class="pt-1 flex justify-end">
+          <button type="submit" class="w-full sm:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm shadow-sm transition">
+            ➕ 儲存這筆支出
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 明細列表與篩選 -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <!-- 狀態頁籤 -->
+      <div class="border-b border-slate-200 px-4 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
+        <div class="flex items-center gap-4 overflow-x-auto">
+          <button onclick="setFilterStatus('active')" id="tab-active" class="py-3.5 text-sm whitespace-nowrap tab-active">
+            未結案 (<span id="tabCount-active">0</span>)
+          </button>
+          <button onclick="setFilterStatus('pending')" id="tab-pending" class="py-3.5 text-sm text-slate-500 hover:text-slate-800 whitespace-nowrap">
+            🟡 待請款 (<span id="tabCount-pending">0</span>)
+          </button>
+          <button onclick="setFilterStatus('submitted')" id="tab-submitted" class="py-3.5 text-sm text-slate-500 hover:text-slate-800 whitespace-nowrap">
+            🔵 請款中 (<span id="tabCount-submitted">0</span>)
+          </button>
+          <button onclick="setFilterStatus('paid')" id="tab-paid" class="py-3.5 text-sm text-slate-500 hover:text-slate-800 whitespace-nowrap">
+            🟢 已結案 (<span id="tabCount-paid">0</span>)
+          </button>
+          <button onclick="setFilterStatus('all')" id="tab-all" class="py-3.5 text-sm text-slate-500 hover:text-slate-800 whitespace-nowrap">
+            全部 (<span id="tabCount-all">0</span>)
+          </button>
+        </div>
+
+        <!-- 輔助篩選器 -->
+        <div class="flex items-center gap-2 py-2">
+          <select id="filterPayer" onchange="renderList()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+            <option value="all">全部代墊人</option>
+            <option value="蜜莉">👩🏻 蜜莉</option>
+            <option value="傑夫">👨🏻 傑夫</option>
+          </select>
+          <select id="filterMethod" onchange="renderList()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+            <option value="all">全部付款別</option>
+            <option value="現金">💵 現金</option>
+            <option value="蜜莉的卡">💳 蜜莉的卡</option>
+            <option value="傑夫的卡">💳 傑夫的卡</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 批次操作工具列 -->
+      <div id="batchBar" class="hidden bg-blue-50 border-b border-blue-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs font-semibold text-blue-900">
+          已勾選 <span id="selectedCount" class="text-blue-600 text-sm">0</span> 筆，合計 <span id="selectedSum" class="text-blue-600 text-sm">$0</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="batchUpdateStatus('submitted')" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-lg transition">
+            🔵 批次標記為「請款中」
+          </button>
+          <button onclick="batchUpdateStatus('paid')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition">
+            🟢 批次確認「已匯款入帳」
+          </button>
+          <button onclick="clearSelection()" class="px-2.5 py-1.5 bg-white border border-slate-300 text-slate-600 text-xs rounded-lg hover:bg-slate-50">
+            取消
+          </button>
+        </div>
+      </div>
+
+      <!-- 列表內容區 -->
+      <div id="expenseList" class="divide-y divide-slate-100">
+        <div class="p-10 text-center text-sm text-slate-400">正在同步雲端資料...</div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 統編設定彈窗 -->
+  <div id="taxModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-slate-900">⚙️ 管理統編選項</h3>
+        <button onclick="closeTaxModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500">兩個月後若統編整併，可直接在這裡修改名稱、號碼或刪除舊統編，修改會即時同步給蜜莉與傑夫。</p>
+      
+      <div id="taxEditList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+
+      <div class="pt-2 border-t border-slate-100 flex gap-2">
+        <input type="text" id="newTaxLabel" placeholder="名稱（例：麥姝）" class="w-1/3 px-3 py-2 border border-slate-300 rounded-lg text-xs" />
+        <input type="text" id="newTaxNumber" placeholder="統編號碼（選填）" class="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-xs" />
+        <button onclick="addNewTaxOption()" class="px-3 py-2 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700">新增</button>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button onclick="closeTaxModal()" class="px-4 py-2 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-700">完成並關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DB_BASE_URL = "https://moneymoney-fb04b-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+    let ledgerCode = localStorage.getItem("mj_ledger_code") || "MJ-2026";
+    let expenses = [];
+    let selectedIds = new Set();
+    let currentFilterStatus = "active";
+    let selectedPayer = "蜜莉";
+    let selectedPayMethod = "現金";
+    let selectedTaxId = "tax1";
+    let eventSource = null;
+
+    const DEFAULT_TAX_OPTIONS = [
+      { id: "tax1", label: "麥姝", code: "50771930", isWarning: false },
+      { id: "tax2", label: "麥姝生活", code: "93485423", isWarning: false },
+      { id: "tax3", label: "NEW (統編未知)", code: "", isWarning: true },
+      { id: "tax4", label: "無統編 / 收據", code: "", isWarning: false },
+      { id: "tax5", label: "⚠️ 忘記打統編", code: "", isWarning: true }
+    ];
+    let taxOptions = [...DEFAULT_TAX_OPTIONS];
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("itemDate").value = new Date().toISOString().split("T")[0];
+      document.getElementById("displayLedgerCode").textContent = ledgerCode;
+      renderTaxButtons();
+      connectRealtimeSync();
+    });
+
+    function setConnectionStatus(status) {
+      const el = document.getElementById("connStatus");
+      if (status === "connected") {
+        el.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800";
+        el.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>已連線同步`;
+      } else if (status === "error") {
+        el.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-100 text-rose-800";
+        el.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span>連線異常`;
+      } else {
+        el.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800";
+        el.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>連線中...`;
+      }
+    }
+
+    function connectRealtimeSync() {
+      if (eventSource) {
+        eventSource.close();
+      }
+      setConnectionStatus("connecting");
+      const streamUrl = `${DB_BASE_URL}/ledgers/${encodeURIComponent(ledgerCode)}.json`;
+
+      fetch(streamUrl)
+        .then(res => res.json())
+        .then(data => {
+          applyLedgerData(data);
+          setConnectionStatus("connected");
+        })
+        .catch(() => setConnectionStatus("error"));
+
+      eventSource = new EventSource(streamUrl);
+      eventSource.addEventListener("put", (e) => {
+        setConnectionStatus("connected");
+        const payload = JSON.parse(e.data);
+        if (payload.path === "/") {
+          applyLedgerData(payload.data);
+        } else {
+          fetch(streamUrl).then(r => r.json()).then(applyLedgerData);
+        }
+      });
+      eventSource.addEventListener("patch", () => {
+        setConnectionStatus("connected");
+        fetch(streamUrl).then(r => r.json()).then(applyLedgerData);
+      });
+      eventSource.onerror = () => {
+        setConnectionStatus("connecting");
+      };
+    }
+
+    function applyLedgerData(data) {
+      if (!data) {
+        expenses = [];
+        taxOptions = [...DEFAULT_TAX_OPTIONS];
+      } else {
+        if (data.taxOptions && Array.isArray(data.taxOptions) && data.taxOptions.length > 0) {
+          taxOptions = data.taxOptions;
+        } else {
+          taxOptions = [...DEFAULT_TAX_OPTIONS];
+        }
+        const expObj = data.expenses || {};
+        expenses = Object.entries(expObj).map(([id, item]) => ({ id, ...item }));
+        expenses.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      }
+      if (!taxOptions.find(t => t.id === selectedTaxId) && taxOptions.length > 0) {
+        selectedTaxId = taxOptions[0].id;
+      }
+      renderTaxButtons();
+      updateSummary();
+      renderList();
+    }
+
+    function switchLedger() {
+      const next = prompt("請輸入共用帳本代碼（蜜莉與傑夫輸入相同代碼即可即時同步）：", ledgerCode);
+      if (next && next.trim()) {
+        ledgerCode = next.trim().toUpperCase();
+        localStorage.setItem("mj_ledger_code", ledgerCode);
+        document.getElementById("displayLedgerCode").textContent = ledgerCode;
+        selectedIds.clear();
+        updateBatchBar();
+        connectRealtimeSync();
+      }
+    }
+
+    function selectPayer(name) {
+      selectedPayer = name;
+      document.querySelectorAll(".payer-btn").forEach(btn => {
+        btn.className = "payer-btn py-2 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 font-medium text-sm hover:bg-slate-50 transition";
+      });
+      const activeBtn = document.getElementById(`payerBtn-${name}`);
+      if (name === "蜜莉") {
+        activeBtn.className = "payer-btn py-2 px-3 rounded-xl border-2 border-pink-400 bg-pink-50 text-pink-900 font-semibold text-sm transition";
+      } else {
+        activeBtn.className = "payer-btn py-2 px-3 rounded-xl border-2 border-indigo-400 bg-indigo-50 text-indigo-900 font-semibold text-sm transition";
+      }
+    }
+
+    function selectPayMethod(method) {
+      selectedPayMethod = method;
+      document.querySelectorAll(".method-btn").forEach(btn => {
+        btn.className = "method-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 font-medium text-xs sm:text-sm hover:bg-slate-50 transition";
+      });
+      const activeBtn = document.getElementById(`methodBtn-${method}`);
+      activeBtn.className = "method-btn py-2 px-2 rounded-xl border-2 border-blue-500 bg-blue-50 text-blue-900 font-semibold text-xs sm:text-sm transition";
+    }
+
+    function renderTaxButtons() {
+      const container = document.getElementById("taxButtonsContainer");
+      container.innerHTML = taxOptions.map(opt => {
+        const isSelected = opt.id === selectedTaxId;
+        const labelText = opt.code ? `${opt.label} (${opt.code})` : opt.label;
+        let cls = "px-3 py-2 rounded-xl text-xs font-medium border transition ";
+        if (isSelected) {
+          cls += opt.isWarning
+            ? "border-2 border-amber-500 bg-amber-50 text-amber-900 font-semibold"
+            : "border-2 border-blue-500 bg-blue-50 text-blue-900 font-semibold";
+        } else {
+          cls += "border-slate-200 bg-white text-slate-600 hover:bg-slate-50";
+        }
+        return `<button type="button" onclick="selectTaxOption('${opt.id}')" class="${cls}">${labelText}</button>`;
+      }).join("");
+    }
+
+    function selectTaxOption(id) {
+      selectedTaxId = id;
+      renderTaxButtons();
+    }
+
+    async function addExpense(e) {
+      e.preventDefault();
+      const name = document.getElementById("itemName").value.trim();
+      const amount = Number(document.getElementById("itemAmount").value);
+      if (!name || amount <= 0) return;
+
+      const taxObj = taxOptions.find(t => t.id === selectedTaxId) || taxOptions[0];
+      const newItem = {
+        name,
+        amount,
+        payer: selectedPayer,
+        payMethod: selectedPayMethod,
+        taxLabel: taxObj.label,
+        taxCode: taxObj.code || "",
+        isTaxWarning: Boolean(taxObj.isWarning),
+        category: document.getElementById("itemCategory").value,
+        date: document.getElementById("itemDate").value || new Date().toISOString().split("T")[0],
+        note: document.getElementById("itemNote").value.trim(),
+        status: "pending",
+        createdAt: Date.now()
+      };
+
+      document.getElementById("itemName").value = "";
+      document.getElementById("itemAmount").value = "";
+      document.getElementById("itemNote").value = "";
+
+      const postUrl = `${DB_BASE_URL}/ledgers/${encodeURIComponent(ledgerCode)}/expenses.json`;
+      await fetch(postUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newItem)
+      });
+    }
+
+    async function updateStatus(id, nextStatus) {
+      const patchUrl = `${DB_BASE_URL}/ledgers/${encodeURIComponent(ledgerCode)}/expenses/${id}.json`;
+      await fetch(patchUrl, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus, updatedAt: Date.now() })
+      });
+    }
+
+    async function deleteExpense(id) {
+      if (!confirm("確定要刪除這筆紀錄嗎？")) return;
+      selectedIds.delete(id);
+      updateBatchBar();
+      const delUrl = `${DB_BASE_URL}/ledgers/${encodeURIComponent(ledgerCode)}/expenses/${id}.json`;
+      await fetch(delUrl, { method: "DELETE" });
+    }
+
+    async function batchUpdateStatus(nextStatus) {
+      if (selectedIds.size === 0) return;
+      const updates = {};
+      selectedIds.forEach(id => {
+        updates[`${id}/status`] = nextStatus;
+        updates[`${id}/updatedAt`] = Date.now();
+      });
+      const patchUrl = `${DB_BASE_URL}/ledgers/${encodeURIComponent(ledgerCode)}/expenses.json`;
+      await fetch(patchUrl, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updates)
+      });
+      clearSelection();
+    }
+
+    function toggleSelect(id) {
+      if (selectedIds.has(id)) selectedIds.delete(id);
+      else selectedIds.add(id);
+      updateBatchBar();
+      renderList();
+    }
+
+    function clearSelection() {
+      selectedIds.clear();
+      updateBatchBar();
+      renderList();
+    }
+
+    function updateBatchBar() {
+      const bar = document.getElementById("batchBar");
+      if (selectedIds.size === 0) {
+        bar.classList.add("hidden");
+        return;
+      }
+      bar.classList.remove("hidden");
+      document.getElementById("selectedCount").textContent = selectedIds.size;
+      let sum = 0;
+      expenses.forEach(item => {
+        if (selectedIds.has(item.id)) sum += Number(item.amount || 0);
+      });
+      document.getElementById("selectedSum").textContent = `$${sum.toLocaleString()}`;
+    }
+
+    function updateSummary() {
+      let pSum = 0, pMilly = 0, pJeff = 0, pCount = 0;
+      let sSum = 0, sMilly = 0, sJeff = 0, sCount = 0;
+      let dSum = 0, dMilly = 0, dJeff = 0, dCount = 0;
+
+      expenses.forEach(item => {
+        const amt = Number(item.amount || 0);
+        if (item.status === "pending") {
+          pSum += amt; pCount++;
+          if (item.payer === "蜜莉") pMilly += amt; else pJeff += amt;
+        } else if (item.status === "submitted") {
+          sSum += amt; sCount++;
+          if (item.payer === "蜜莉") sMilly += amt; else sJeff += amt;
+        } else if (item.status === "paid") {
+          dSum += amt; dCount++;
+          if (item.payer === "蜜莉") dMilly += amt; else dJeff += amt;
+        }
+      });
+
+      document.getElementById("sumPending").textContent = `$${pSum.toLocaleString()}`;
+      document.getElementById("countPending").textContent = `${pCount} 筆`;
+      document.getElementById("pendingMilly").textContent = `$${pMilly.toLocaleString()}`;
+      document.getElementById("pendingJeff").textContent = `$${pJeff.toLocaleString()}`;
+
+      document.getElementById("sumSubmitted").textContent = `$${sSum.toLocaleString()}`;
+      document.getElementById("countSubmitted").textContent = `${sCount} 筆`;
+      document.getElementById("submittedMilly").textContent = `$${sMilly.toLocaleString()}`;
+      document.getElementById("submittedJeff").textContent = `$${sJeff.toLocaleString()}`;
+
+      document.getElementById("sumPaid").textContent = `$${dSum.toLocaleString()}`;
+      document.getElementById("countPaid").textContent = `${dCount} 筆`;
+      document.getElementById("paidMilly").textContent = `$${dMilly.toLocaleString()}`;
+      document.getElementById("paidJeff").textContent = `$${dJeff.toLocaleString()}`;
+
+      document.getElementById("tabCount-active").textContent = pCount + sCount;
+      document.getElementById("tabCount-pending").textContent = pCount;
+      document.getElementById("tabCount-submitted").textContent = sCount;
+      document.getElementById("tabCount-paid").textContent = dCount;
+      document.getElementById("tabCount-all").textContent = expenses.length;
+    }
+
+    function setFilterStatus(status) {
+      currentFilterStatus = status;
+      ["active", "pending", "submitted", "paid", "all"].forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        if (t === status) {
+          el.className = "py-3.5 text-sm whitespace-nowrap tab-active";
+        } else {
+          el.className = "py-3.5 text-sm text-slate-500 hover:text-slate-800 whitespace-nowrap";
+        }
+      });
+      renderList();
+    }
+
+    function renderList() {
+      const listEl = document.getElementById("expenseList");
+      const payerFilter = document.getElementById("filterPayer").value;
+      const methodFilter = document.getElementById("filterMethod").value;
+
+      const filtered = expenses.filter(item => {
+        if (currentFilterStatus === "active" && item.status === "paid") return false;
+        if (currentFilterStatus !== "active" && currentFilterStatus !== "all" && item.status !== currentFilterStatus) return false;
+        if (payerFilter !== "all" && item.payer !== payerFilter) return false;
+        if (methodFilter !== "all" && item.payMethod !== methodFilter) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-10 text-center text-sm text-slate-400">目前這個分類沒有消費紀錄 ✨</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => {
+        const isChecked = selectedIds.has(item.id);
+        const payerBadge = item.payer === "蜜莉"
+          ? `<span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-pink-100 text-pink-800">👩🏻 蜜莉</span>`
+          : `<span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-indigo-100 text-indigo-800">👨🏻 傑夫</span>`;
+
+        const methodIcon = item.payMethod === "現金" ? "💵" : "💳";
+        const taxDisplay = item.taxCode ? `${item.taxLabel} (${item.taxCode})` : item.taxLabel;
+        const taxBadge = item.isTaxWarning
+          ? `<span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300">${taxDisplay}</span>`
+          : `<span class="px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700">${taxDisplay}</span>`;
+
+        let statusBadge = "";
+        let actionBtn = "";
+        if (item.status === "pending") {
+          statusBadge = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">🟡 待請款</span>`;
+          actionBtn = `<button onclick="updateStatus('${item.id}', 'submitted')" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-lg transition whitespace-nowrap">送出請款 →</button>`;
+        } else if (item.status === "submitted") {
+          statusBadge = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800">🔵 請款中</span>`;
+          actionBtn = `<button onclick="updateStatus('${item.id}', 'paid')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition whitespace-nowrap">確認已入帳 ✓</button>`;
+        } else {
+          statusBadge = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">🟢 已結案</span>`;
+          actionBtn = `<button onclick="updateStatus('${item.id}', 'pending')" class="px-2.5 py-1 border border-slate-200 hover:bg-slate-50 text-slate-500 text-xs rounded-lg transition whitespace-nowrap">退回待請款</button>`;
+        }
+
+        return `
+          <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/80 transition ${isChecked ? 'bg-blue-50/40' : ''}">
+            <div class="flex items-start gap-3">
+              <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleSelect('${item.id}')" class="mt-1.5 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  ${statusBadge}
+                  <span class="font-bold text-slate-900 text-base">${escapeHtml(item.name)}</span>
+                  ${item.category ? `<span class="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded">${escapeHtml(item.category)}</span>` : ""}
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                  ${payerBadge}
+                  <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">${methodIcon} ${escapeHtml(item.payMethod)}</span>
+                  ${taxBadge}
+                  <span class="text-slate-400 ml-1">${item.date || ""}</span>
+                  ${item.note ? `<span class="text-slate-500">· 📝 ${escapeHtml(item.note)}</span>` : ""}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between sm:justify-end gap-3 pl-7 sm:pl-0">
+              <div class="text-lg font-bold text-slate-900">$${Number(item.amount).toLocaleString()}</div>
+              <div class="flex items-center gap-1.5">
+                ${actionBtn}
+                <button onclick="deleteExpense('${item.id}')" title="刪除" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition">🗑️</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openTaxModal() {
+      document.getElementById("taxModal").classList.remove("hidden");
+      renderTaxEditList();
+    }
+
+    function closeTaxModal() {
+      document.getElementById("taxModal").classList.add("hidden");
+    }
+
+    function renderTaxEditList() {
+      const container = document.getElementById("taxEditList");
+      container.innerHTML = taxOptions.map((opt, idx) => `
+        <div class="flex items-center justify-between gap-2 p-2 bg-slate-50 rounded-lg border border-slate-200">
+          <div class="text-xs">
+            <span class="font-semibold text-slate-800">${escapeHtml(opt.label)}</span>
+            ${opt.code ? `<span class="text-slate-500 ml-1">(${escapeHtml(opt.code)})</span>` : ""}
+          </div>
+          ${taxOptions.length > 1 ? `<button onclick="removeTaxOption(${idx})" class="text-xs text-rose-600 hover:underline">刪除</button>` : ""}
+        </div>
+      `).join("");
+    }
+
+    async function addNewTaxOption() {
+      const label = document.getElementById("newTaxLabel").value.trim();
+      const code = document.getElementById("newTaxNumber").value.trim();
+      if (!label) return;
+      taxOptions.push({
+        id: "tax_" + Date.now(),
+        label,
+        code,
+        isWarning: false
+      });
+      document.getElementById("newTaxLabel").value = "";
+      document.getElementById("newTaxNumber").value = "";
+      renderTaxEditList();
+      renderTaxButtons();
+      await saveTaxOptionsToCloud();
+    }
+
+    async function removeTaxOption(index) {
+      taxOptions.splice(index, 1);
+      renderTaxEditList();
+      renderTaxButtons();
+      await saveTaxOptionsToCloud();
+    }
+
+    async function saveTaxOptionsToCloud() {
+      const putUrl = `${DB_BASE_URL}/ledgers/${encodeURIComponent(ledgerCode)}/taxOptions.json`;
+      await fetch(putUrl, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(taxOptions)
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+  </script>
+</body>
+</html>
